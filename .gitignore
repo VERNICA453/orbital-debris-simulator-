@@ -1,0 +1,5 @@
+venv/
+__pycache__/
+*.pyc
+kessler.db
+.DS_Store

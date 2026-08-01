@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbital Debris & Kessler Syndrome Simulator</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-copy">
+        <span class="eyebrow">Orbital Debris Simulator</span>
+        <h1>What happens when two objects collide in orbit?</h1>
+        <p class="subhead">
+          Model a collision, see how many fragments it generates, and project how that
+          debris compounds into a Kessler cascade over the next 20 years.
+        </p>
+      </div>
+
+      <div class="header-metrics">
+        <div class="metric-card">
+          <span>Live status</span>
+          <strong id="header-status">Monitoring</strong>
+        </div>
+        <div class="metric-card">
+          <span>Altitude</span>
+          <strong id="header-altitude">800 km</strong>
+        </div>
+        <div class="metric-card">
+          <span>Fragments</span>
+          <strong id="header-fragments">0</strong>
+        </div>
+        <div class="metric-card">
+          <span>Risk</span>
+          <strong id="header-risk">Low</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="control-column">
+        <div class="card">
+          <div class="scenario-picker">
+            <label for="scenario-select">Load a real event</label>
+            <select id="scenario-select">
+              <option value="" disabled selected>Choose a historical scenario…</option>
+            </select>
+          </div>
+
+          <form id="collision-form" class="collision-form">
+            <div class="field">
+              <label for="mass1">Object 1 mass (kg)</label>
+              <input type="number" id="mass1" min="1" value="750" required />
+            </div>
+
+            <div class="field">
+              <label for="mass2">Object 2 mass (kg)</label>
+              <input type="number" id="mass2" min="1" value="600" required />
+            </div>
+
+            <div class="field">
+              <label for="altitude">Altitude (km)</label>
+              <input type="number" id="altitude" min="150" max="2000" value="800" required />
+            </div>
+
+            <div class="field">
+              <label for="velocity">Closing velocity (km/s)</label>
+              <input type="number" id="velocity" step="0.1" min="0.1" max="16" value="10" required />
+            </div>
+
+            <div class="field">
+              <label for="mitigation">Mitigation rate (<span id="mitigation-value">0</span>%)</label>
+              <input type="range" id="mitigation" min="0" max="1" step="0.05" value="0" />
+              <span class="hint">Active debris removal / deorbit compliance</span>
+            </div>
+
+            <button type="submit" id="run-button">Run Collision</button>
+          </form>
+
+          <p id="error-text" class="error-text" style="display: none;"></p>
+        </div>
+      </section>
+
+      <section class="visual-column">
+        <div id="three-shell" class="scene-shell">
+          <div id="loading-overlay" class="loading-overlay">
+            <div class="spinner"></div>
+          </div>
+          <div id="three-container" aria-label="3D orbital shell visualization"></div>
+        </div>
+        <span class="drag-hint">drag to rotate · scroll to zoom</span>
+      </section>
+
+      <section class="results-column">
+        <div id="results-panel" class="results-panel empty">
+          <p>Run a simulation to see the collision outcome and 20-year debris projection.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="{{ url_for('static', filename='three-scene.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
