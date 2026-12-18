@@ -52,25 +52,27 @@ def simulate():
     relative_velocity_km_s = get_number("velocity", "relativeVelocityKmS", default=10)
     mitigation_rate = get_number("mitigation", "mitigationRate", default=0)
 
-    result = simulate_collision(mass1_kg, mass2_kg, relative_velocity_km_s, altitude_km)
-    cascade = project_cascade(result["fragmentCount"], years=20, mitigation_rate=mitigation_rate)
+    result = simulate_collision(mass1_kg, mass2_kg, relative_velocity_km_s)
+    cascade = project_cascade(
+        result["fragmentCount"], years=20, mitigation_rate=mitigation_rate
+    )
 
-    fragments = max(18, int(round(result["fragmentCount"] * (1 - mitigation_rate * 0.55))))
-    projected_20_year = int(round(cascade[-1]["fragmentCount"]))
-    catastrophic = bool(result["isCatastrophic"] or fragments > 220 or altitude_km > 780 or relative_velocity_km_s > 12)
-    risk_score = min(100, int((fragments / 400) * 100 + (altitude_km / 1000) * 20 + relative_velocity_km_s * 1.2))
+    fragments = result["fragmentCount"]
+    projected_20_year = cascade[-1]["fragmentCount"]
+    catastrophic = result["isCatastrophic"]
+    # TEMPORARY: invented score, we'll replace it in a later step
+    risk_score = min(100, int((fragments / 400) * 100
+                              + (altitude_km / 1000) * 20
+                              + relative_velocity_km_s * 1.2))
 
     response = {
         "fragments": fragments,
         "projected20Year": projected_20_year,
         "catastrophic": catastrophic,
         "riskScore": risk_score,
-        "fragmentCount": fragments,
         "cascade": cascade,
-        "kineticEnergyJ": result["kineticEnergyJ"],
+        "impactorEnergyJ": result["impactorEnergyJ"],
         "energyPerGram": result["energyPerGram"],
-        "isCatastrophic": catastrophic,
-        "cloudRadiusKmAfter1Day": result["cloudRadiusKmAfter1Day"],
         "altitudeKm": altitude_km,
     }
 
@@ -88,7 +90,7 @@ def simulate():
             altitude_km,
             relative_velocity_km_s,
             fragments,
-            result["kineticEnergyJ"],
+            result["impactorEnergyJ"],
             int(catastrophic),
         ),
     )
