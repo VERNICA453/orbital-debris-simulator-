@@ -1,42 +1,6 @@
-const simulationEndpoints = [
-  "/simulate",
-  "/api/simulate",
-  "/run-simulation",
-  "/api/collision"
-];
+const SIMULATION_ENDPOINT = "/api/simulate";
 
-const scenarioData = [
-  {
-    label: "Iridium 33 / Cosmos 2251",
-    values: {
-      mass1: 556,
-      mass2: 948,
-      altitude: 776,
-      velocity: 11.7,
-      mitigation: 0.15
-    }
-  },
-  {
-    label: "Fengyun-1C fragmentation",
-    values: {
-      mass1: 900,
-      mass2: 500,
-      altitude: 865,
-      velocity: 10.4,
-      mitigation: 0.1
-    }
-  },
-  {
-    label: "Modern LEO satellite pair",
-    values: {
-      mass1: 750,
-      mass2: 600,
-      altitude: 800,
-      velocity: 10.0,
-      mitigation: 0.05
-    }
-  }
-];
+let scenarios = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("collision-form");
@@ -86,31 +50,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function estimateOutcome(payload) {
-    const mass1 = Number(payload.mass1) || 1;
-    const mass2 = Number(payload.mass2) || 1;
-    const altitude = Number(payload.altitude) || 800;
-    const velocity = Number(payload.velocity) || 10;
-    const mitigation = Number(payload.mitigation) || 0;
-
-    const combinedMass = mass1 + mass2;
-    const energyFactor = Math.sqrt(combinedMass / 1000) * velocity * 1.25;
-    const altitudeFactor = altitude / 1000;
-
-    const baseFragments = Math.round(70 + energyFactor * 28 + altitudeFactor * 35);
-    const reducedFragments = Math.max(18, Math.round(baseFragments * (1 - mitigation * 0.55)));
-    const projected20Year = Math.round(reducedFragments * (1 + altitudeFactor * 0.35) * 1.12);
-    const catastrophic = reducedFragments > 220 || altitude > 780 || velocity > 12;
-
-    return {
-      fragments: reducedFragments,
-      projected20Year,
-      catastrophic,
-      altitude,
-      riskScore: Math.min(100, Math.round((reducedFragments / 400) * 100 + altitudeFactor * 20 + velocity * 1.2))
-    };
-  }
-
   function renderResults(result) {
     const catastrophic = Boolean(result.catastrophic);
     const riskText = catastrophic ? "Critical cascade risk" : "Moderate / manageable risk";
@@ -140,13 +79,22 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
   }
 
-  function populateScenarios() {
+  async function loadScenarios() {
     if (!scenarioSelect) return;
 
-    scenarioData.forEach((scenario) => {
+    try {
+      const response = await fetch("/api/scenarios");
+      if (!response.ok) throw new Error(`server returned ${response.status}`);
+      scenarios = await response.json();
+    } catch (err) {
+      showError(`Could not load the preset scenarios (${err.message}).`);
+      return;
+    }
+
+    scenarios.forEach((scenario) => {
       const option = document.createElement("option");
-      option.value = scenario.label;
-      option.textContent = scenario.label;
+      option.value = scenario.id;
+      option.textContent = `${scenario.name} (${scenario.year})`;
       scenarioSelect.appendChild(option);
     });
   }
@@ -166,26 +114,17 @@ document.addEventListener("DOMContentLoaded", () => {
   async function runSimulation(payload) {
     hideError();
 
-    for (const endpoint of simulationEndpoints) {
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+    const response = await fetch(SIMULATION_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-        if (!response.ok) continue;
-
-        const data = await response.json();
-        if (data && typeof data.fragments !== "undefined") {
-          return data;
-        }
-      } catch (err) {
-        // continue trying other endpoints
-      }
+    if (!response.ok) {
+      throw new Error(`server returned ${response.status}`);
     }
 
-    return null;
+    return response.json();
   }
 
   if (mitigationRange && mitigationValue) {
@@ -194,30 +133,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  populateScenarios();
+  loadScenarios();
 
   if (scenarioSelect) {
     scenarioSelect.addEventListener("change", (event) => {
-      const selected = scenarioData.find((item) => item.label === event.target.value);
+      const selected = scenarios.find((item) => String(item.id) === event.target.value);
       if (!selected) return;
 
-      const values = selected.values;
-      const mass1Input = document.getElementById("mass1");
-      const mass2Input = document.getElementById("mass2");
-      const altitudeInput = document.getElementById("altitude");
-      const velocityInput = document.getElementById("velocity");
-      const mitigationInput = document.getElementById("mitigation");
+      document.getElementById("mass1").value = selected.mass1_kg;
+      document.getElementById("mass2").value = selected.mass2_kg;
+      document.getElementById("altitude").value = selected.altitude_km;
+      document.getElementById("velocity").value = selected.relative_velocity_km_s;
 
-      if (mass1Input) mass1Input.value = values.mass1;
-      if (mass2Input) mass2Input.value = values.mass2;
-      if (altitudeInput) altitudeInput.value = values.altitude;
-      if (velocityInput) velocityInput.value = values.velocity;
-      if (mitigationInput) {
-        mitigationInput.value = values.mitigation;
-        if (mitigationValue) {
-          mitigationValue.textContent = `${Math.round(values.mitigation * 100)}`;
-        }
-      }
+      // Historical events had no cleanup, so reset mitigation to 0
+      const mitigationInput = document.getElementById("mitigation");
+      if (mitigationInput) mitigationInput.value = 0;
+      if (mitigationValue) mitigationValue.textContent = "0";
     });
   }
 
@@ -235,26 +166,20 @@ document.addEventListener("DOMContentLoaded", () => {
       };
 
       try {
-        const backendResult = await runSimulation(payload);
-        const result = backendResult && typeof backendResult.fragments !== "undefined"
-          ? {
-              fragments: Number(backendResult.fragments),
-              projected20Year: Number(backendResult.projected20Year || backendResult.projected || 0),
-              catastrophic: Boolean(backendResult.catastrophic),
-              altitude: Number(payload.altitude),
-              riskScore: Number(backendResult.riskScore || 0)
-            }
-          : estimateOutcome(payload);
+        const data = await runSimulation(payload);
+        const result = {
+          fragments: Number(data.fragments),
+          projected20Year: Number(data.projected20Year),
+          catastrophic: Boolean(data.catastrophic),
+          altitude: Number(payload.altitude),
+          riskScore: Number(data.riskScore)
+        };
 
         renderResults(result);
         updateHeader(result.altitude, result.fragments, result.catastrophic);
         updateScene(result.altitude, result.fragments, result.catastrophic);
       } catch (err) {
-        const fallback = estimateOutcome(payload);
-        renderResults(fallback);
-        updateHeader(fallback.altitude, fallback.fragments, fallback.catastrophic);
-        updateScene(fallback.altitude, fallback.fragments, fallback.catastrophic);
-        showError("Using local estimate because no backend simulation endpoint responded.");
+        showError(`Could not run the simulation (${err.message}). Is the server running?`);
       } finally {
         setLoading(false);
       }
