@@ -28,6 +28,10 @@ def test_projection_with_mitigation():
     assert project_cascade(start, 20, 0.5)[-1]["fragmentCount"] == 1647
 
 
+def test_threshold_multiple():
+    assert round(simulate_collision(500, 500, 8)["thresholdMultiple"]) == 800
+
+
 def test_full_mitigation_keeps_count_flat():
     assert project_cascade(912, 20, 1.0)[-1]["fragmentCount"] == 912
 

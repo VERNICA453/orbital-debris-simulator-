@@ -51,8 +51,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderResults(result) {
+    const multiple = result.thresholdMultiple >= 10
+      ? Math.round(result.thresholdMultiple).toLocaleString()
+      : result.thresholdMultiple.toFixed(1);
     const catastrophic = Boolean(result.catastrophic);
-    const riskText = catastrophic ? "Critical cascade risk" : "Moderate / manageable risk";
+    const riskText = catastrophic ? "Catastrophic collision" : "Non-catastrophic collision";
 
     resultsPanel.classList.remove("empty");
     resultsPanel.innerHTML = `
@@ -71,9 +74,9 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <div class="result-card">
-          <h4>Risk profile</h4>
-          <p>Risk score: <strong>${result.riskScore}/100</strong></p>
-          <p>${catastrophic ? "The event is likely to trigger a rapid debris cascade." : "The event remains contained but still increases long-term orbital hazard."}</p>
+                    <h4>Impact energy: ${catastrophic ? "catastrophic" : "not catastrophic"}</h4>
+          <p>Impact energy is <strong>${multiple}&times;</strong> the catastrophic threshold (40 J/g).</p>
+          <p>${catastrophic ? "The target is expected to fragment completely." : "The target is expected to be damaged but not fully fragmented."}</p>
         </div>
       </div>
     `;
@@ -172,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
           projected20Year: Number(data.projected20Year),
           catastrophic: Boolean(data.catastrophic),
           altitude: Number(payload.altitude),
-          riskScore: Number(data.riskScore)
+          thresholdMultiple: Number(data.thresholdMultiple)
         };
 
         renderResults(result);

@@ -60,16 +60,12 @@ def simulate():
     fragments = result["fragmentCount"]
     projected_20_year = cascade[-1]["fragmentCount"]
     catastrophic = result["isCatastrophic"]
-    # TEMPORARY: invented score, we'll replace it in a later step
-    risk_score = min(100, int((fragments / 400) * 100
-                              + (altitude_km / 1000) * 20
-                              + relative_velocity_km_s * 1.2))
 
     response = {
         "fragments": fragments,
         "projected20Year": projected_20_year,
         "catastrophic": catastrophic,
-        "riskScore": risk_score,
+        "thresholdMultiple": result["thresholdMultiple"],
         "cascade": cascade,
         "impactorEnergyJ": result["impactorEnergyJ"],
         "energyPerGram": result["energyPerGram"],
