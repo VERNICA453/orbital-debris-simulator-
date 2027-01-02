@@ -4,10 +4,13 @@ A web simulator that estimates the debris produced when two objects collide in l
 Stack: Python (Flask), SQLite, JavaScript, Three.js.
 
 ## Run
+```
 pip install -r requirements.txt
 python seed.py
-python app.py        # then open http://localhost:5000
-python test_physics.py   # run the unit tests
+python app.py
+python test_physics.py
+```
+Then open http://localhost:5000
 
 ## How it works
 The browser sends masses and speed to a Flask API (/api/simulate). physics.py does the
@@ -29,6 +32,6 @@ It classes both as catastrophic, but undercounts fragments.
 
 ## Limitations
 - Fragment counts are lower than reported for real events
-- Altitude does not affect the result yet
+- Altitude does not doe affect the result yet
 - No real orbit data; the 3D debris is illustrative
 - It cannot predict whether a Kessler cascade would occur
